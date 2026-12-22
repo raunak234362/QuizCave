@@ -31,6 +31,8 @@ const AllQuestion: React.FC = () => {
   const [questions, setQuestions] = useState<QuestionData[]>([]);
   const [popupVisible, setPopupVisible] = useState(false);
   const [popupQuestionId, setPopupQuestionId] = useState<string | null>(null);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [showSetA, setShowSetA] = useState(false);
   const [showSetB, setShowSetB] = useState(false);
   const [difficultyFilter, setDifficultyFilter] = useState("");
@@ -76,6 +78,7 @@ const AllQuestion: React.FC = () => {
       });
       setIsEditingQuestion(false);
       setIsEditingAnswer(false);
+      setIsConfirmingDelete(false);
       setPopupQuestionId(question._id);
       setPopupVisible(true);
     }
@@ -163,8 +166,9 @@ const AllQuestion: React.FC = () => {
   };
 
   const handleDeleteQuestion = async (questionToDelete: QuestionData) => {
-    if (!questionToDelete || !questionToDelete._id) return;
+    if (!questionToDelete?._id || isDeleting) return;
 
+    setIsDeleting(true);
     try {
       await Service.deleteQuestionById({ questionId: questionToDelete._id });
       await fetchAllQuestions();
@@ -172,8 +176,11 @@ const AllQuestion: React.FC = () => {
       setPopupQuestionId(null);
       setIsEditingQuestion(false);
       setIsEditingAnswer(false);
+      setIsConfirmingDelete(false);
     } catch (error) {
       console.error("Error deleting question:", error);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -429,7 +436,7 @@ const AllQuestion: React.FC = () => {
                           role="dialog"
                           aria-modal="true"
                           aria-labelledby="edit-question-title"
-                          className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-7"
+                          className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-7"
                         >
                           <div className="mb-6">
                             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
@@ -708,12 +715,58 @@ const AllQuestion: React.FC = () => {
                             </button>
                           </div>
 
-                          <button
-                            onClick={() => handleDeleteQuestion(item)}
-                            className="mt-4 w-full rounded-lg border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2"
-                          >
-                            Delete
-                          </button>
+                          <section className="mt-8 border-t border-rose-100 pt-5">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                              <div>
+                                <h4 className="text-sm font-semibold text-slate-800">
+                                  Danger zone
+                                </h4>
+                                <p className="mt-1 text-xs text-slate-500">
+                                  Deleting a question cannot be undone.
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setIsConfirmingDelete(true)}
+                                disabled={isDeleting}
+                                className="rounded-lg border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                Delete question
+                              </button>
+                            </div>
+                            {isConfirmingDelete && (
+                              <div
+                                role="alertdialog"
+                                aria-label="Confirm question deletion"
+                                className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4"
+                              >
+                                <p className="text-sm font-semibold text-rose-900">
+                                  Delete this question permanently?
+                                </p>
+                                <p className="mt-1 text-sm text-rose-800">
+                                  This action cannot be undone.
+                                </p>
+                                <div className="mt-4 flex justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setIsConfirmingDelete(false)}
+                                    disabled={isDeleting}
+                                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                                  >
+                                    Keep question
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleDeleteQuestion(item)}
+                                    disabled={isDeleting}
+                                    className="rounded-lg bg-rose-700 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
+                                  >
+                                    {isDeleting ? "Deleting…" : "Delete permanently"}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </section>
                         </div>
                       </div>
                     )}
