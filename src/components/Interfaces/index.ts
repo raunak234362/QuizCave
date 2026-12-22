@@ -175,6 +175,8 @@ export interface QuestionData {
   question: string;
   mcqOptions: string[];
   multipleQuestion: string[];
+  answer?: string;
+  multipleAnswer?: string[];
   difficult: "easy" | "medium" | "hard" | string;
   type: "mcq" | string;
   set: string;

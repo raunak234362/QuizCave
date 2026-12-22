@@ -1,42 +1,18 @@
-// import { useCallback, useState } from "react";
-
 import { Outlet } from "react-router-dom";
 import Header from "./Header/Header";
 import SideBar from "./sidebar/SideBar";
-// import { useCallback, useState } from "react";
 
 const Layout = () => {
-  //   const [sidebarOpen, setSidebarOpen] = useState(false);
-  //   const toggleSidebar = useCallback(() => {
-  //     setSidebarOpen((prev) => !prev);
-  //   }, [setSidebarOpen]);
   return (
-    <div className="flex flex-col w-screen h-screen overflow-hidden md:flex-row bg-[#6bbd45]/20  ">
-      <div className="flex flex-col w-full">
-        {/* <NotificationReceiver /> */}
-
-        {/* Header */}
-        <div className="flex flex-row">
-          <div
-            className={`fixed md:static flex flex-col md:bg-opacity-0 w-64 z-20 transition-transform duration-300  md:translate-x-0 md:w-64`}
-          >
-            <div className="flex items-center justify-between pl-2">
-              <SideBar />
-            </div>
+    <div className="min-h-screen bg-slate-100 md:flex md:h-screen md:overflow-hidden">
+      <SideBar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header />
+        <main className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 lg:p-7">
+          <div className="min-h-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <Outlet />
           </div>
-
-          {/* Main Content */}
-          <div className="flex flex-col w-full mx-2 gap-3">
-            <div className="rounded-2xl">
-              <Header />
-            </div>
-            <div
-              className={`flex h-[90vh] border-4 p-3 rounded-lg border-white backdrop-blur-3xl overflow-hidden flex-grow transition-all duration-300 `}
-            >
-              <Outlet />
-            </div>
-          </div>
-        </div>
+        </main>
       </div>
     </div>
   );

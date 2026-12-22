@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ContestEditModal from "./ContestEditModal";
 import Service from "../../../config/Service";
 import ShowContest from "./ShowContest";
 import type { ContestData } from "../../Interfaces";
+
+interface CardContestProps {
+  id: string;
+}
 
 interface EditFormData {
   name: string;
@@ -28,7 +32,7 @@ const formatForDateTimeInput = (isoString: string | undefined): string => {
   return `${datePart}T${timePart}`;
 };
 
-const CardContest = ({ id }: any) => {
+const CardContest = ({ id }: CardContestProps) => {
   const [contestDetails, setContestDetails] = useState<ContestData | null>(
     null,
   );
@@ -49,7 +53,7 @@ const CardContest = ({ id }: any) => {
     endDate: "",
   });
 
-  const initializeEditFormData = (contest: ContestData) => {
+  const initializeEditFormData = useCallback((contest: ContestData) => {
     setEditFormData({
       name: contest.name || "",
       duration: Number(contest.duration) || 0,
@@ -61,9 +65,9 @@ const CardContest = ({ id }: any) => {
       startDate: formatForDateTimeInput(contest.startDate),
       endDate: formatForDateTimeInput(contest.endDate),
     });
-  };
+  }, []);
 
-  const fetchContestDetails = async () => {
+  const fetchContestDetails = useCallback(async () => {
     if (isFetched) return; // ✅ already fetched, skip to prevent flicker
     try {
       const response = await Service.fetchContestDetails(id);
@@ -76,15 +80,15 @@ const CardContest = ({ id }: any) => {
       console.error("Error fetching contest details:", error);
       setContestDetails(null);
     }
-  };
+  }, [id, initializeEditFormData, isFetched]);
 
   useEffect(() => {
     if (id && typeof id === "string" && id.trim() !== "") {
-      fetchContestDetails();
+      void fetchContestDetails();
     } else {
       console.warn("CardContest mounted without valid ID");
     }
-  }, [id]); // ✅ only runs once per id
+  }, [fetchContestDetails, id]);
 
   const handleOpenEditModal = () => {
     if (contestDetails) initializeEditFormData(contestDetails);
@@ -128,60 +132,56 @@ const CardContest = ({ id }: any) => {
     }
   };
 
-  const renderCardBody = () => (
-    <>
-      <h2 className="text-2xl font-bold text-gray-800 mb-2">
-        {contestDetails?.name || "Loading..."}
-      </h2>
-      <p className="text-md text-gray-600 mb-1">
-        <span className="font-semibold text-gray-700">Set:</span>{" "}
-        {contestDetails?.set || "N/A"}
-      </p>
-      <p className="text-md text-gray-600 mb-1">
-        <span className="font-semibold text-gray-700">Duration:</span> (
-        {contestDetails?.duration || 0} minutes)
-      </p>
-      <p className="text-sm text-gray-600 mb-4 pt-2">
-        <span className="font-medium text-gray-700">Status:</span>{" "}
-        {contestDetails?.declared ? (
-          <span className="text-green-600 font-bold ml-1">Declared</span>
-        ) : (
-          <span className="text-yellow-600 font-bold ml-1">Not Declared</span>
-        )}
-      </p>
-    </>
-  );
-
   return (
-    <div className="bg-white shadow-xl rounded-xl p-6 transition-shadow duration-300 border border-gray-100">
-      {renderCardBody()}
+    <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow duration-200 hover:border-teal-200 hover:shadow-lg hover:shadow-slate-200/70">
+      <div className="flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg font-semibold leading-snug text-slate-900">
+            {contestDetails?.name || "Loading contest…"}
+          </h2>
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+              contestDetails?.declared
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-amber-50 text-amber-700"
+            }`}
+          >
+            {contestDetails?.declared ? "Declared" : "Pending"}
+          </span>
+        </div>
 
-      <div className="flex flex-row items-center gap-3 mt-4 border-t pt-4">
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <div className="rounded-xl bg-slate-50 px-3 py-2.5">
+            <p className="text-xs font-medium text-slate-500">Question set</p>
+            <p className="mt-1 text-sm font-semibold text-slate-800">
+              {contestDetails?.set || "—"}
+            </p>
+          </div>
+          <div className="rounded-xl bg-slate-50 px-3 py-2.5">
+            <p className="text-xs font-medium text-slate-500">Duration</p>
+            <p className="mt-1 text-sm font-semibold text-slate-800">
+              {contestDetails?.duration
+                ? `${contestDetails.duration} minutes`
+                : "—"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4">
         <button
-          className="w-full text-black py-2 rounded-lg font-medium shadow-md transition-colors"
-          style={{ backgroundColor: "#6bbd45" }}
-          onMouseEnter={(e) =>
-            (e.currentTarget.style.backgroundColor = "#5aa839")
-          }
-          onMouseLeave={(e) =>
-            (e.currentTarget.style.backgroundColor = "#6bbd45")
-          }
+          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           onClick={() => setIsModalOpen(true)}
+          disabled={!contestDetails}
         >
           Show Details
         </button>
         <button
-          className="w-full text-black py-2 rounded-lg font-medium shadow-md transition-colors"
-          style={{ backgroundColor: "#6bbd45" }}
-          onMouseEnter={(e) =>
-            (e.currentTarget.style.backgroundColor = "#5aa839")
-          }
-          onMouseLeave={(e) =>
-            (e.currentTarget.style.backgroundColor = "#6bbd45")
-          }
+          className="w-full rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
           onClick={handleOpenEditModal}
+          disabled={!contestDetails}
         >
-          Edit All Fields
+          Edit contest
         </button>
       </div>
 
@@ -202,7 +202,7 @@ const CardContest = ({ id }: any) => {
           setView={() => setIsModalOpen(false)}
         />
       )}
-    </div>
+    </article>
   );
 };
 

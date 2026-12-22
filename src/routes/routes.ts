@@ -12,11 +12,16 @@ import Registration from "../components/Login/Registration";
 import StudentProfile from "../components/students/Profile/StudentProfile";
 import ContestMain from "../components/students/contest/ContestMain";
 import AllQuestion from "../components/admin/Questions/AllQuestion";
+import AdminLoginPage from "../views/AdminLoginPage";
 
 const routes: RouteObject[] = [
   {
     path: "/",
     Component: LoginPage,
+  },
+  {
+    path: "/admin/login",
+    Component: AdminLoginPage,
   },
   {
     path: "/registration",

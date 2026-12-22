@@ -1,5 +1,20 @@
 import { NavLink, useNavigate } from "react-router-dom";
+import {
+  ChartNoAxesCombined,
+  ClipboardList,
+  CircleHelp,
+  LogOut,
+  UserRound,
+} from "lucide-react";
 import Logo from "../../../assets/logo.png";
+
+const navigation = [
+  { label: "Contests", to: "contest", icon: ClipboardList },
+  { label: "Questions", to: "questions", icon: CircleHelp },
+  { label: "Results", to: "result", icon: ChartNoAxesCombined },
+  { label: "Profile", to: "profile", icon: UserRound },
+];
+
 const SideBar = () => {
   const navigate = useNavigate();
 
@@ -10,92 +25,48 @@ const SideBar = () => {
   };
 
   return (
-    <div className="w-64 bg-gray-800/30 border-4 border-white rounded-lg p-2 text-black flex flex-col py-5  h-screen ">
-      <div className="flex flex-col items-center h-screen justify-between">
+    <aside className="flex w-full flex-col border-b border-slate-800 bg-slate-950 p-4 text-slate-200 md:h-screen md:w-64 md:shrink-0 md:border-b-0 md:border-r md:p-5">
+      <div className="flex items-center gap-3 rounded-xl bg-white px-3 py-2.5">
+        <img src={Logo} alt="QuizCave" className="h-10 w-14 object-contain" />
         <div>
-          <div className="bg-white rounded-2xl p-2 mb-5 shadow-lg">
-            <img src={Logo} alt="" />
-          </div>
-          <nav>
-            <ul className="flex flex-col gap-5">
-              <li>
-                {/* <NavLink
-                  to="dashboard"
-                  className={({ isActive }) =>
-                    `flex items-center text-center px-8 py-2 rounded-md ${
-                      isActive
-                        ? "bg-teal-400 font-semibold text-center text-black"
-                        : "text-gray-700 hover:bg-teal-700 hover:text-black"
-                    }`
-                  }
-                >
-                  Dashboard
-                </NavLink> */}
-              </li>
-              <li>
-                <NavLink
-                  to="contest"
-                  className={({ isActive }) =>
-                    `flex items-center text-center px-8 py-2 rounded-md ${
-                      isActive
-                        ? "bg-teal-400 font-semibold text-center text-black"
-                        : "text-gray-700 hover:bg-teal-700 hover:text-black"
-                    }`
-                  }
-                >
-                  Contest
-                </NavLink>
-              </li>
-              <li>
-                <NavLink
-                  to="questions"
-                  className={({ isActive }) =>
-                    `flex items-center text-center px-8 py-2 rounded-md ${
-                      isActive
-                        ? "bg-teal-400 font-semibold text-center text-black"
-                        : "text-gray-700 hover:bg-teal-700 hover:text-black"
-                    }`
-                  }
-                >
-                  Questions
-                </NavLink>
-              </li>
-              <li>
-                <NavLink
-                  to="result"
-                  className={({ isActive }) =>
-                    `flex items-center text-center px-8 py-2 rounded-md ${
-                      isActive
-                        ? "bg-teal-400 font-semibold text-center text-black"
-                        : "text-gray-700 hover:bg-teal-700 hover:text-black"
-                    }`
-                  }
-                >
-                  Results
-                </NavLink>
-              </li>
-              <li>
-                <NavLink
-                  to="profile"
-                  className={({ isActive }) =>
-                    `flex items-center text-center px-8 py-2 rounded-md ${
-                      isActive
-                        ? "bg-teal-400 font-semibold text-center text-black"
-                        : "text-gray-700 hover:bg-teal-700 hover:text-black"
-                    }`
-                  }
-                >
-                  Profile
-                </NavLink>
-              </li>
-            </ul>
-          </nav>
-        </div>
-        <div>
-          <button onClick={handleLogout}>Logout</button>
+          <p className="text-sm font-bold text-slate-900">QuizCave</p>
+          <p className="text-xs text-slate-500">Administration</p>
         </div>
       </div>
-    </div>
+
+      <nav className="mt-5 md:mt-10" aria-label="Admin navigation">
+        <p className="mb-2 hidden px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 md:block">
+          Workspace
+        </p>
+        <ul className="flex flex-wrap gap-1.5 md:flex-col">
+          {navigation.map(({ label, to, icon: Icon }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-teal-500 text-white shadow-sm shadow-teal-950/20"
+                      : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                  }`
+                }
+              >
+                <Icon aria-hidden="true" size={18} />
+                {label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <button
+        onClick={handleLogout}
+        className="mt-4 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white md:mt-auto"
+      >
+        <LogOut aria-hidden="true" size={18} />
+        Logout
+      </button>
+    </aside>
   );
 };
 

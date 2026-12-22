@@ -8,11 +8,14 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
-const LoginPage = () => {
+interface LoginProps {
+  loginRole: "admin" | "student";
+}
+
+const LoginPage = ({ loginRole }: LoginProps) => {
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<UserRequestApi>({
     defaultValues: {
@@ -22,29 +25,34 @@ const LoginPage = () => {
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const navigate = useNavigate();
-  const role=watch("role");
-  console.log("Role selected:", role);
-  localStorage.setItem("role", role || "");
 
   const onSubmit = async (data: UserRequestApi) => {
-    console.log(data);
-    AuthService.login(data)
-      .then((response) => {
-        console.log("Login successful:", response);
-        sessionStorage.setItem("role", response.role);
-        console.log("Role:", response.role);
-        sessionStorage.setItem("token", response.accessToken);
-        if (response.role === "admin") {
-          navigate("/dashboard/admin/profile");
-        } else if (response.role === "student") {
-          navigate("/dashboard/student");
-        }
-      })
-      .catch((error) => {
-        console.error("Login failed:", error);
-        // Handle the error, e.g., show a notification or alert
-      });
+    setLoginError(null);
+    try {
+      const response = await AuthService.login(data, loginRole);
+      if (loginRole === "admin" && response.role !== "admin") {
+        setLoginError("This account is not an administrator.");
+        return;
+      }
+
+      if (loginRole === "student" && response.role !== "student") {
+        setLoginError("This account does not have student access.");
+        return;
+      }
+
+      sessionStorage.setItem("token", response.accessToken);
+      sessionStorage.setItem("role", response.role);
+      if (response.role === "admin") {
+        navigate("/dashboard/admin/profile");
+      } else if (response.role === "student") {
+        navigate("/dashboard/student");
+      }
+    } catch (error) {
+      console.error("Login failed:", error);
+      setLoginError("Login failed. Check your username and password and try again.");
+    }
   };
 
   return (
@@ -65,9 +73,13 @@ const LoginPage = () => {
           {/* Header */}
           <div className="text-center">
             <h2 className="text-3xl font-bold text-gray-900 mb-2">
-              Welcome To QuizCave
+              {loginRole === "admin" ? "Admin Sign In" : "Welcome To QuizCave"}
             </h2>
-            <p className="text-gray-600">Sign in to your account to continue</p>
+            <p className="text-gray-600">
+              {loginRole === "admin"
+                ? "Sign in to the administrator portal"
+                : "Sign in to your account to continue"}
+            </p>
           </div>
 
           {/* Form */}
@@ -132,21 +144,28 @@ const LoginPage = () => {
               >
                 Sign In
               </button>
+              {loginError && (
+                <p role="alert" className="mt-4 text-center text-sm text-red-600">
+                  {loginError}
+                </p>
+              )}
             </div>
           </form>
 
           {/* Footer */}
-          <div className="text-center">
-            <p className="text-sm text-gray-600">
-              Don't have an account?{" "}
-              <NavLink
-                to="/registration"
-                className="font-semibold text-blue-600 hover:text-blue-500 transition-colors"
-              >
-                Sign up here
-              </NavLink>
-            </p>
-          </div>
+          {loginRole === "student" && (
+            <div className="text-center">
+              <p className="text-sm text-gray-600">
+                Don't have an account?{" "}
+                <NavLink
+                  to="/registration"
+                  className="font-semibold text-blue-600 hover:text-blue-500 transition-colors"
+                >
+                  Sign up here
+                </NavLink>
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>

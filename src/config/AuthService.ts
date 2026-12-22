@@ -1,14 +1,12 @@
 import api from "./api";
 
 import type { UserResponse, UserRequestApi } from "../components/Interfaces";
-const role = localStorage.getItem("role") || "student";
 class AuthService {
   static async login({
     userId,
     password,
-  }: UserRequestApi): Promise<UserResponse> {
+  }: UserRequestApi, role: "admin" | "student"): Promise<UserResponse> {
     try {
-      console.log("Logging in with:", { userId, password });
       const formData = new URLSearchParams();
       formData.append("userId", userId);
       formData.append("password", password);
@@ -20,12 +18,9 @@ class AuthService {
       };
       console.log("Config:", api);
       const endpoint = role === "admin" ? "/admin/user/login" : "/user/login";
-      // const endpoint = "/admin/user/login";
       const response = await api.post(endpoint, formData.toString(), config);
 
       if (response.status === 200) {
-        const { token } = response.data;
-        sessionStorage.setItem("token", token);
         return response.data.data;
       } else {
         throw new Error("Login failed");

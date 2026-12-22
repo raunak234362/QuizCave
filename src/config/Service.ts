@@ -155,12 +155,15 @@ class Service {
     updatedData,
   }: {
     questionId: string;
-    updatedData: { question: string; set: string; difficult: string };
+    updatedData: {
+      question: string;
+      set: string;
+      difficult: string;
+      answer?: string;
+      multipleAnswer?: string[];
+      mcqOptions?: string[];
+    };
   }) {
-    console.log("Service - UpdateQuestionById called with:", {
-      questionId,
-      updatedData,
-    });
     try {
       const response = await api.put(
         `/admin/question/update/${questionId}`,
