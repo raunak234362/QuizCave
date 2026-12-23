@@ -1,5 +1,3 @@
-/* eslint-disable no-unused-vars */
-/* eslint-disable react/prop-types */
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import type { ContestData, Question } from "../../Interfaces/index";
 import Service from "../../../config/Service";
@@ -9,45 +7,65 @@ interface AddQuestionProps {
   refreshQuestions?: () => void;
 }
 
+const createEmptyQuestion = (): Question =>
+  ({
+    type: "",
+    set: "",
+    difficult: "",
+    name: "",
+    questionId: {
+      question: "",
+      mcqOptions: [],
+      multipleQuestion: [],
+      multipleAnswer: [],
+      questionImage: "",
+      answer: "",
+    },
+  }) as unknown as Question;
+
 const AddQuestion: React.FC<AddQuestionProps> = ({
   toggleQues,
   refreshQuestions,
 }) => {
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [contest, setContest] = useState<any[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([
+    createEmptyQuestion(),
+  ]);
+  const [contest, setContest] = useState<ContestData[]>([]);
+  const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
+  const [isLoadingContests, setIsLoadingContests] = useState(true);
+  const [contestLoadError, setContestLoadError] = useState(false);
 
   const handleAddQuestion = () => {
-    setQuestions((prev) => [
-      ...prev,
-      {
-        type: "",
-        set: "",
-        difficult: "",
-        name: "",
-        questionId: {
-          question: "",
-          mcqOptions: [],
-          multipleQuestion: [],
-          multipleAnswer: [],
-          questionImage: "",
-          answer: "",
-        },
-      } as unknown as Question,
-    ]);
+    setQuestions((prev) => [...prev, createEmptyQuestion()]);
   };
 
   const fetchContestData = async () => {
-    const response = await Service.fetchContestData();
-    const normalized = response?.map((item: ContestData) => ({
-      ...item,
-      id: item._id,
-    }));
-    setContest(normalized);
-    console.log(normalized);
+    setIsLoadingContests(true);
+    setContestLoadError(false);
+    try {
+      const response = await Service.fetchContestData();
+      const normalized = response?.map((item: ContestData) => ({
+        ...item,
+        id: item._id,
+      }));
+      setContest(normalized ?? []);
+    } catch (error) {
+      console.error("Error fetching contests for question form:", error);
+      setContest([]);
+      setContestLoadError(true);
+    } finally {
+      setIsLoadingContests(false);
+    }
   };
+
   useEffect(() => {
-    fetchContestData();
+    void fetchContestData();
   }, []);
+
+  useEffect(
+    () => () => imagePreviewUrls.forEach((url) => URL.revokeObjectURL(url)),
+    [imagePreviewUrls],
+  );
 
   const handleQuestionChange = (
     index: number,
@@ -101,13 +119,19 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
   ) => {
     setQuestions((prev) => {
       const updated = [...prev];
-      const mcqOptions = updated[questionIndex].questionId.mcqOptions || [];
+      const question = updated[questionIndex];
+      const mcqOptions = [...(question.questionId.mcqOptions || [])];
+      const previousOption = mcqOptions[optionIndex];
       mcqOptions[optionIndex] = value;
       updated[questionIndex] = {
-        ...updated[questionIndex],
+        ...question,
         questionId: {
-          ...updated[questionIndex].questionId,
-          mcqOptions: mcqOptions,
+          ...question.questionId,
+          mcqOptions,
+          answer:
+            question.questionId.answer === previousOption
+              ? value
+              : question.questionId.answer,
         },
       };
       return updated;
@@ -174,7 +198,12 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    // Store the File object directly in state
+    setImagePreviewUrls((prev) => {
+      if (prev[index]) URL.revokeObjectURL(prev[index]);
+      const updated = [...prev];
+      updated[index] = URL.createObjectURL(file);
+      return updated;
+    });
     handleQuestionChange(index, "questionImage", file);
   };
 
@@ -208,24 +237,45 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
   };
 
   return (
-    <div className="absolute z-20 top-0 left-0 w-full h-full overflow-y-auto bg-gray-900 bg-opacity-20 flex items-center justify-center">
-      <div className="bg-white w-[70%] h-screen overflow-y-auto mt-4 p-6 rounded-lg shadow-md">
-        <h1 className="text-2xl font-bold text-center">Add Questions</h1>
-        <form onSubmit={handleSubmitForm} className="mt-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-questions-title"
+        className="my-auto max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-4 text-slate-900 shadow-2xl sm:p-6"
+      >
+        <div className="mb-6">
+          <h1
+            id="add-questions-title"
+            className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl"
+          >
+            Add Questions
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Add one or more questions to a contest.
+          </p>
+        </div>
+        <form onSubmit={handleSubmitForm} className="space-y-5">
           {questions.map((q, index) => (
-            <div key={index} className="mb-6 bg-slate-200 p-5 rounded-lg">
-              <h2 className="text-xl font-semibold mb-2">
+            <div
+              key={index}
+              className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5"
+            >
+              <h2 className="mb-4 text-base font-semibold text-slate-900">
                 Question {index + 1}
               </h2>
 
               {/* Type */}
-              <label className="block mb-2 font-semibold">Type:</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                Type
+              </label>
               <select
                 value={q.type}
                 onChange={(e) =>
                   handleQuestionChange(index, "type", e.target.value)
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md mb-4"
+                className="mb-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20"
+                required
               >
                 <option value="">Select Type</option>
                 <option value="mcq">MCQ</option>
@@ -236,14 +286,17 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
               </select>
 
               {/* Contest Title */}
-              <label className="block mb-2 font-semibold">Contest:</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                Contest
+              </label>
               <select
                 value={q.name}
                 onChange={(e) =>
                   handleQuestionChange(index, "name", e.target.value)
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md mb-4"
+                className="mb-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 disabled:cursor-not-allowed disabled:bg-slate-100"
                 required
+                disabled={isLoadingContests || contest.length === 0}
               >
                 <option value="">Select Contest</option>
                 {contest.map((item) => (
@@ -252,15 +305,46 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
                   </option>
                 ))}
               </select>
+              {isLoadingContests && (
+                <p className="mb-4 text-xs text-slate-500">
+                  Loading contests…
+                </p>
+              )}
+              {!isLoadingContests && contestLoadError && (
+                <div
+                  role="alert"
+                  className="mb-4 flex flex-wrap items-center gap-2 text-sm text-rose-700"
+                >
+                  <span>Could not load contests.</span>
+                  <button
+                    type="button"
+                    onClick={() => void fetchContestData()}
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
+              {!isLoadingContests &&
+                !contestLoadError &&
+                contest.length === 0 && (
+                  <p className="mb-4 text-xs text-slate-500">
+                    No contests are available. Create a contest before adding
+                    questions.
+                  </p>
+                )}
 
               {/* Set */}
-              <label className="block mb-2 font-semibold">Set:</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                Set
+              </label>
               <select
                 value={q.set}
                 onChange={(e) =>
                   handleQuestionChange(index, "set", e.target.value)
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md mb-4"
+                className="mb-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20"
+                required
               >
                 <option value="">Select Set</option>
                 <option value="A">Technical</option>
@@ -268,13 +352,16 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
               </select>
 
               {/* Difficulty */}
-              <label className="block mb-2 font-semibold">Difficulty:</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                Difficulty
+              </label>
               <select
                 value={q.difficult}
                 onChange={(e) =>
                   handleQuestionChange(index, "difficult", e.target.value)
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md mb-4"
+                className="mb-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20"
+                required
               >
                 <option value="">Select Difficulty</option>
                 <option value="easy">Easy</option>
@@ -283,32 +370,39 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
               </select>
 
               {/* Question Text */}
-              <label className="block mb-2 font-semibold">Question:</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                Question
+              </label>
               <input
                 type="text"
                 value={q.questionId.question || ""}
                 onChange={(e) =>
                   handleQuestionChange(index, "question", e.target.value)
                 }
-                className="w-full px-3 py-2 border border-gray-300 rounded-md mb-4"
+                placeholder="Enter the question"
+                className="mb-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20"
                 required
               />
 
               {/* Image Upload */}
-              <label className="block mb-2 font-semibold">Upload Image:</label>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                Upload image{" "}
+                <span className="font-normal text-slate-500">(optional)</span>
+              </label>
               <input
                 type="file"
                 accept="image/*"
                 onChange={(e) => handleImageUpload(e, index)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-teal-800 hover:file:bg-teal-100"
               />
-              {q.question?.questionImage instanceof File && (
-                <img
-                  src={URL.createObjectURL(q.question.questionImage)}
-                  alt="Uploaded"
-                  className="mt-2 max-w-full h-auto rounded"
-                />
-              )}
+              {q.questionId.questionImage instanceof File &&
+                imagePreviewUrls[index] && (
+                  <img
+                    src={imagePreviewUrls[index]}
+                    alt={`Preview for question ${index + 1}`}
+                    className="mt-3 max-h-48 rounded-lg border border-slate-200 object-contain"
+                  />
+                )}
 
               {/* Conditional Fields based on Type */}
               {(q.type === "short" ||
@@ -331,9 +425,11 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
               {q.type === "mcq" && (
                 <>
                   <div className="mb-4">
-                    <label className="block mb-2 font-semibold">Options:</label>
+                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                      Answer options
+                    </label>
                     {q.questionId.mcqOptions?.map((option, optionIndex) => (
-                      <div key={optionIndex} className="flex mb-2">
+                      <div key={optionIndex} className="mb-2 flex">
                         <input
                           type="text"
                           value={option}
@@ -344,7 +440,7 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
                               e.target.value,
                             )
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20"
                           placeholder={`Option ${optionIndex + 1}`}
                           required
                         />
@@ -353,24 +449,39 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
                     <button
                       type="button"
                       onClick={() => handleAddOption(index)}
-                      className="bg-green-500 text-black px-4 py-2 rounded-md hover:bg-green-700 transition"
+                      className="rounded-lg border border-teal-700 px-3 py-2 text-sm font-medium text-teal-800 transition hover:bg-teal-50 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
                     >
                       Add Option
                     </button>
                   </div>
                   <div className="mb-4">
-                    <label className="block mb-2 font-semibold">
-                      Correct Answer:
+                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                      Correct answer
                     </label>
-                    <input
-                      type="text"
+                    <select
                       value={q.questionId.answer || ""}
                       onChange={(e) =>
                         handleQuestionChange(index, "answer", e.target.value)
                       }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20"
                       required
-                    />
+                    >
+                      <option value="">Select the correct answer</option>
+                      {q.questionId.mcqOptions
+                        ?.filter((option) => option.trim())
+                        .map((option, optionIndex) => (
+                          <option
+                            key={`${index}-${optionIndex}`}
+                            value={option}
+                          >
+                            {option}
+                          </option>
+                        ))}
+                    </select>
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      Add the answer options above, then choose the correct
+                      one here.
+                    </p>
                   </div>
                 </>
               )}
@@ -429,27 +540,30 @@ const AddQuestion: React.FC<AddQuestionProps> = ({
             </div>
           ))}
 
-          <div className="flex justify-between">
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <button
               type="button"
               onClick={() => toggleQues(false)}
-              className="bg-gray-500 text-black px-4 py-2 rounded-md hover:bg-gray-700 transition"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
             >
               Cancel
             </button>
-            <button
-              type="button"
-              onClick={handleAddQuestion}
-              className="bg-green-500 text-black px-4 py-2 rounded-md hover:bg-green-700 transition"
-            >
-              Add Question
-            </button>
-            <button
-              type="submit"
-              className="bg-blue-500 text-black px-4 py-2 rounded-md hover:bg-blue-700 transition"
-            >
-              Submit
-            </button>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={handleAddQuestion}
+                className="rounded-lg border border-teal-700 px-4 py-2.5 text-sm font-semibold text-teal-800 transition hover:bg-teal-50 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+              >
+                Add another question
+              </button>
+              <button
+                type="submit"
+                disabled={isLoadingContests || contest.length === 0}
+                className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Submit questions
+              </button>
+            </div>
           </div>
         </form>
       </div>
